@@ -1,0 +1,9 @@
+{
+  "name": "Voice → Action OS",
+  "short_name": "VoiceAction",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#f6f6f6",
+  "theme_color": "#0f172a",
+  "icons": []
+}

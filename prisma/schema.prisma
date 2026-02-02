@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+  TEAM
+}
+
+enum WorkspaceType {
+  personal
+  work
+  study
+}
+
+enum Tone {
+  direct
+  friendly
+  formal
+}
+
+enum PreferredChannel {
+  whatsapp
+  email
+  internal
+}
+
+enum ActionCardStatus {
+  uploading
+  transcribing
+  ready
+  error
+}
+
+enum ContextTag {
+  today
+  urgent
+  week
+  reminder
+  delegate
+}
+
+enum TaskPriority {
+  p1
+  p2
+  p3
+}
+
+enum TaskStatus {
+  inbox
+  today
+  scheduled
+  done
+}
+
+enum JobStatus {
+  pending
+  processing
+  done
+  error
+}
+
+model User {
+  id               String            @id @default(uuid())
+  authProviderId   String?           @unique
+  email            String?           @unique
+  name             String?
+  uiLanguage       String            @default("it")
+  timezone         String            @default("Europe/Rome")
+  plan             Plan              @default(FREE)
+  tone             Tone              @default(direct)
+  preferredChannel PreferredChannel  @default(internal)
+  createdAt        DateTime          @default(now())
+
+  workspaces       Workspace[]
+  profiles         Profile[]
+  actionCards      ActionCard[]
+  tasks            Task[]
+  usageDaily       UserUsageDaily[]
+}
+
+model Workspace {
+  id        String        @id @default(uuid())
+  userId    String
+  type      WorkspaceType
+  enabled   Boolean       @default(true)
+
+  user      User          @relation(fields: [userId], references: [id])
+
+  @@unique([userId, type])
+}
+
+model Profile {
+  id             String        @id @default(uuid())
+  userId         String
+  workspaceType  WorkspaceType
+  roleCustom     String
+  roleCategory   String?
+  industryCustom String?
+  settingsJson   Json?
+
+  user           User          @relation(fields: [userId], references: [id])
+
+  @@unique([userId, workspaceType])
+}
+
+model ActionCard {
+  id                 String           @id @default(uuid())
+  userId             String
+  workspaceType      WorkspaceType
+  status             ActionCardStatus @default(uploading)
+  contextTag         ContextTag       @default(today)
+  audioObjectKey     String?
+  audioDurationSec   Int?
+  audioExpiresAt     DateTime?
+  transcriptText     String?
+  transcriptLanguage String?
+  outputA            String?
+  outputB            String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  user               User             @relation(fields: [userId], references: [id])
+  tasks              Task[]
+  jobs               TranscriptionJob[]
+}
+
+model Task {
+  id                 String       @id @default(uuid())
+  userId             String
+  workspaceType      WorkspaceType
+  title              String
+  priority           TaskPriority  @default(p2)
+  dueAt              DateTime?
+  status             TaskStatus    @default(inbox)
+  sourceActionCardId String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  user               User          @relation(fields: [userId], references: [id])
+  sourceActionCard   ActionCard?   @relation(fields: [sourceActionCardId], references: [id])
+}
+
+model UserUsageDaily {
+  id                 String   @id @default(uuid())
+  userId             String
+  date               DateTime
+  audioCount         Int      @default(0)
+  expandCount        Int      @default(0)
+  rewardedAdsUsed    Int      @default(0)
+  interstitialsShown Int      @default(0)
+
+  user               User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+}
+
+model TranscriptionJob {
+  id           String     @id @default(uuid())
+  actionCardId String
+  status       JobStatus  @default(pending)
+  attempts     Int        @default(0)
+  lastError    String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  actionCard   ActionCard @relation(fields: [actionCardId], references: [id])
+}
